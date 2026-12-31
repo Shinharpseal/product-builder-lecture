@@ -15,10 +15,15 @@ The AI response is handled in the current browser session and is not sent to an
 AI service by this app. AI service availability, account requirements, and
 usage limits are managed by the selected service.
 
-This React website is a manual handoff prototype. Browser security does not let
-it read another app's screen or display an Android system overlay; those
-capabilities would require a separate native Android app and explicit user
-permissions.
+The website includes a manual handoff demo. The Chrome Manifest V3 extension
+adds a side panel, user-selected page highlights, and on-demand local screen
+capture with manual opaque rectangle and brush masking. Masking is applied
+directly to the downloaded image, rather than using blur that might leave
+details recoverable. It does not click or type into pages, read AI-site
+responses, automatically detect sensitive data, or send captures anywhere. A
+redacted image can be downloaded, then manually attached by the user to an AI
+website. Site access is limited to the active tab after the user opens the
+extension; browser-restricted pages are not supported.
 
 ## Development
 
@@ -33,6 +38,18 @@ Run tests and create a production build with:
 npm test -- --run
 npm run build
 ```
+
+## Chrome extension development
+
+1. Use Chrome 114 or newer, open `chrome://extensions`, and enable Developer mode.
+2. Select **Load unpacked** and choose this repository's `extension/` folder.
+3. Open an ordinary website, click the AI Navigator extension, and use the side
+   panel to make a plan. The user must manually exchange prompts and responses
+   with Gemini or ChatGPT.
+
+The extension source is not included in the website's `dist/` output. The site
+can be deployed to Cloudflare independently; extension distribution currently
+requires loading the unpacked folder.
 
 ## Cloudflare deployment
 

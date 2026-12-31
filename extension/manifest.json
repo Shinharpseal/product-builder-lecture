@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "AI Navigator",
+  "version": "0.1.0",
+  "description": "현재 웹페이지에서 사용자가 고른 위치를 단계별로 안내합니다.",
+  "permissions": ["activeTab", "clipboardWrite", "scripting", "sidePanel", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "AI Navigator 열기"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

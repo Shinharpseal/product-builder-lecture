@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Navigator</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="panel-header">
+      <a class="brand" href="#" aria-label="AI Navigator">
+        <span class="brand-mark">N</span>
+        <span>navigator<span class="brand-period">.</span></span>
+      </a>
+      <span class="local-state"><i></i> 이 브라우저에서만</span>
+    </header>
+
+    <main>
+      <section id="goal-view" class="view">
+        <p class="eyebrow">새 가이드</p>
+        <h1>무엇을 해볼까요?</h1>
+        <p class="intro">목표를 적으면 AI 앱에 가져갈 질문을 준비해 드려요.</p>
+        <label for="goal">목표</label>
+        <textarea id="goal" rows="4" placeholder="예: 캘린더에 팀 회의를 예약하고 싶어"></textarea>
+        <button id="prepare-button" class="primary-button" disabled>계획 준비하기 <span>→</span></button>
+        <p class="privacy-note">AI API를 호출하지 않습니다. 화면도 자동으로 캡처하지 않아요.</p>
+      </section>
+
+      <section id="plan-view" class="view" hidden>
+        <button id="edit-goal" class="back-button">← 목표 수정</button>
+        <p class="eyebrow">AI 앱에 직접 질문하기</p>
+        <h1>질문을 가져가세요.</h1>
+        <p class="intro">AI 사이트에서 직접 답변을 받고, 다시 이곳에 붙여 넣습니다.</p>
+        <div id="service-picker" class="service-picker" role="group" aria-label="AI 앱 선택">
+          <button data-service="Gemini" aria-pressed="true"><span>G</span> Gemini <i></i></button>
+          <button data-service="ChatGPT" aria-pressed="false"><span>C</span> ChatGPT <i></i></button>
+        </div>
+        <div class="label-row">
+          <label for="prompt">복사할 질문</label>
+          <button id="copy-prompt" class="small-button">복사</button>
+        </div>
+        <textarea id="prompt" class="prompt-text" rows="6" readonly></textarea>
+        <div class="button-row">
+          <button id="open-service" class="outline-button">Gemini 새 탭에서 열기 ↗</button>
+          <button id="copy-prompt-inline" class="primary-button">질문 복사</button>
+        </div>
+        <p class="subtle-copy">새 탭에서 질문을 붙여 넣고, 답변을 받은 뒤 아래에 붙여 넣으세요.</p>
+        <label for="response">AI 답변</label>
+        <textarea id="response" rows="5" placeholder="1. 첫 번째 할 일을 해요.&#10;2. 결과를 확인해요."></textarea>
+        <button id="make-guide" class="primary-button" disabled>단계 만들기 <span>→</span></button>
+      </section>
+
+      <section id="guide-view" class="view" hidden>
+        <button id="edit-plan" class="back-button">← 계획 수정</button>
+        <p class="eyebrow">진행 중</p>
+        <h1>한 단계씩 해봐요.</h1>
+        <div class="goal-summary"><span>목표</span><strong id="guide-goal"></strong></div>
+        <div class="progress-label"><span id="step-count"></span><span id="progress-percent"></span></div>
+        <div class="progress-track"><span id="progress-fill"></span></div>
+        <article class="step-card">
+          <span id="step-index" class="step-index"></span>
+          <h2 id="step-text"></h2>
+          <p>페이지에서 가이드할 위치를 직접 고른 뒤, 안내를 보고 진행하세요.</p>
+        </article>
+        <button id="pick-target" class="outline-button full-button">페이지에서 위치 지정</button>
+        <div id="target-status" class="target-status" role="status">위치를 선택하면 페이지 위에 안내가 표시됩니다.</div>
+        <div id="step-list" class="step-list" aria-label="전체 단계"></div>
+        <div class="guide-actions">
+          <button id="previous-step" class="outline-button">← 이전</button>
+          <button id="next-step" class="primary-button">다음 단계 →</button>
+        </div>
+        <button id="capture-button" class="capture-button">현재 탭 캡처 및 가리기</button>
+      </section>
+
+      <section id="capture-view" class="capture-view" hidden>
+        <button id="close-capture" class="back-button">← 가이드로</button>
+        <p class="eyebrow">내 기기에서 편집</p>
+        <h2>공유 전 민감한 부분을 가리세요.</h2>
+        <p class="intro">캡처는 로컬에서만 처리됩니다. 검은 영역은 다운로드 이미지에 영구 적용돼요.</p>
+        <div class="canvas-wrap"><canvas id="capture-canvas" aria-label="캡처 이미지 마스킹 편집"></canvas></div>
+        <div class="mask-toolbar">
+          <button id="mask-mode" class="outline-button" aria-pressed="false">사각형 가리기</button>
+          <button id="brush-mode" class="outline-button" aria-pressed="false">붓으로 가리기</button>
+        </div>
+        <div class="mask-toolbar">
+          <button id="undo-mask" class="outline-button">마지막 취소</button>
+          <button id="clear-masks" class="outline-button">모두 지우기</button>
+        </div>
+        <p id="mask-status" class="target-status" role="status">캡처된 화면을 확인하고 가릴 영역을 지정하세요.</p>
+        <button id="download-capture" class="primary-button full-button">가린 이미지 다운로드</button>
+        <div class="analysis-divider"></div>
+        <p class="eyebrow">선택적으로 AI에게 화면 질문하기</p>
+        <p class="subtle-copy">가린 이미지를 직접 AI 앱에 첨부하세요. 이 확장 프로그램은 이미지를 전송하지 않습니다.</p>
+        <div class="button-row">
+          <button id="copy-analysis-prompt" class="outline-button">질문 복사</button>
+          <button id="open-analysis-service" class="outline-button">Gemini 새 탭에서 열기 ↗</button>
+        </div>
+        <label for="analysis-response">AI 답변 붙여 넣기</label>
+        <textarea id="analysis-response" rows="4" placeholder="AI가 제안한 다음 행동을 붙여 넣으세요."></textarea>
+        <button id="apply-analysis-response" class="primary-button full-button" disabled>현재 단계 설명에 적용</button>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>
