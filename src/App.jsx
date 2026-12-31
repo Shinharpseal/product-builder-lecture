@@ -1,198 +1,76 @@
 import { useState } from 'react';
 import './App.css';
-import { AI_SERVICES, makePrompt, parseSteps } from './guide';
 import InteractiveGuide from './InteractiveGuide';
 
+const faqItems = [
+  {
+    question: 'AI Navigator가 AI API를 호출하나요?',
+    answer: '아니요. API 키나 유료 AI API를 사용하지 않습니다. 사용자가 Gemini 또는 ChatGPT 웹사이트를 직접 열어 질문을 보내고 답변을 복사합니다.',
+  },
+  {
+    question: '확장 프로그램이 대신 클릭하거나 입력하나요?',
+    answer: '아니요. 사용자가 고른 페이지 요소를 강조하고 안내 문구를 보여줄 뿐입니다. 실제 클릭과 입력은 사용자가 직접 합니다.',
+  },
+  {
+    question: 'AI가 화면을 자동으로 분석하나요?',
+    answer: '아직 자동 분석은 지원하지 않습니다. 화면을 캡처한 뒤 사용자가 마스킹하고, 직접 AI 앱에 첨부해 질문과 답변을 옮기는 방식입니다.',
+  },
+  {
+    question: '페이지가 바뀌거나 위치가 달라지면 자동으로 다시 찾나요?',
+    answer: '아니요. 현재는 의미를 이해해 요소를 자동으로 다시 찾지 않습니다. 화면이 달라지면 사이드 패널에서 위치를 다시 지정해 주세요.',
+  },
+  {
+    question: '캡처 이미지와 진행 상황은 어디에 저장되나요?',
+    answer: '캡처 이미지는 브라우저 안에서 편집하고 사용자가 다운로드합니다. 가이드 목표와 진행 단계는 Chrome의 로컬 확장 프로그램 저장소에 저장됩니다. 이미지를 외부 AI 앱에 올릴지는 사용자가 직접 결정합니다.',
+  },
+  {
+    question: 'Chrome 웹 스토어에서 설치할 수 있나요?',
+    answer: '아직 스토어에 등록되지 않았습니다. 현재는 저장소 ZIP을 내려받아 개발자 모드에서 압축해제된 확장 프로그램으로 설치하는 미리보기 버전입니다.',
+  },
+  {
+    question: '지원되지 않는 페이지도 있나요?',
+    answer: '네. Chrome 내부 페이지, 웹 스토어, 일부 보호된 페이지에서는 확장 프로그램이 실행되지 않을 수 있습니다. 일반 웹페이지에서도 사이트 구조에 따라 선택이 어려울 수 있습니다.',
+  },
+  {
+    question: '작업이 끝났는지 자동으로 확인하나요?',
+    answer: '아니요. 완료 여부를 자동으로 판정하지 않습니다. 사용자가 작업 결과를 확인하고 직접 가이드를 마칩니다.',
+  },
+];
+
 function App() {
-  const [view, setView] = useState('home');
   const [openFaq, setOpenFaq] = useState(0);
-  const [goal, setGoal] = useState('');
-  const [service, setService] = useState('Gemini');
-  const [response, setResponse] = useState('');
-  const [steps, setSteps] = useState([]);
-  const [activeStep, setActiveStep] = useState(0);
-  const [stage, setStage] = useState('goal');
-  const [copyMessage, setCopyMessage] = useState('');
-
-  const prompt = makePrompt(goal);
-
-  function showDemo() {
-    setView('demo');
-    setStage('goal');
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }
-
-  function showHome() {
-    setView('home');
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }
-
-  async function copyPrompt() {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopyMessage('프롬프트를 복사했어요. AI 앱에 붙여 넣어 주세요.');
-    } catch {
-      setCopyMessage('복사할 수 없어요. 아래 프롬프트를 직접 선택해 복사해 주세요.');
-    }
-  }
-
-  function startGuide(event) {
-    event.preventDefault();
-    const parsedSteps = parseSteps(response);
-    if (parsedSteps.length === 0) return;
-    setSteps(parsedSteps);
-    setActiveStep(0);
-    setStage('guide');
-  }
-
-  function reset() {
-    setGoal('');
-    setResponse('');
-    setSteps([]);
-    setActiveStep(0);
-    setCopyMessage('');
-    setStage('goal');
-  }
-
-  if (view === 'demo') {
-    return (
-      <main className="demo-page">
-        <header className="site-header demo-header">
-          <a className="wordmark" href="#home" onClick={showHome}>navigator<span>.</span></a>
-          <button className="text-button" onClick={showHome}>← 사이트로</button>
-        </header>
-        <section className="demo-layout">
-          <div className="demo-rail">
-            <p className="rail-caption">가이드 만들기</p>
-            {['목표 적기', 'AI와 계획하기', '단계 따라가기'].map((item, index) => (
-              <div className={`rail-item ${['goal', 'connect', 'guide'][index] === stage ? 'active' : ''}`} key={item}>
-                <span>{String(index + 1).padStart(2, '0')}</span>{item}
-              </div>
-            ))}
-            <p className="rail-footnote">AI에 직접 연결하지 않아요.<br />사용자가 복사하고 붙여 넣습니다.</p>
-          </div>
-          <div className="demo-main">
-            {stage === 'goal' && (
-              <section className="demo-card">
-                <p className="kicker">먼저, 하고 싶은 일을 정해요</p>
-                <h1>무엇을 해내고<br />싶으신가요?</h1>
-                <p className="body-copy">목표를 한 문장으로 적어 주세요. 쓰고 있는 AI 앱에 가져갈 질문을 함께 준비해요.</p>
-                <label htmlFor="goal" className="input-label">나의 목표</label>
-                <textarea
-                  id="goal"
-                  className="text-area"
-                  value={goal}
-                  onChange={(event) => setGoal(event.target.value)}
-                  placeholder="예: 캘린더에 팀 회의를 예약하고 싶어"
-                  rows={3}
-                />
-                <div className="card-actions">
-                  <span className="microcopy">목표는 이 브라우저 안에서만 사용됩니다.</span>
-                  <button className="blue-button" onClick={() => goal.trim() && setStage('connect')} disabled={!goal.trim()}>
-                    다음 <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </section>
-            )}
-            {stage === 'connect' && (
-              <section className="demo-card">
-                <button className="back-link" onClick={() => setStage('goal')}>← 목표 수정</button>
-                <p className="kicker">두 번째, 내 AI 앱에서 계획을 받아요</p>
-                <h1>복사해서 묻고,<br />답변을 가져오세요.</h1>
-                <p className="body-copy">AI 앱은 새 탭에서 직접 열립니다. 로그인과 답변 전송은 사용자가 직접 합니다.</p>
-                <div className="provider-row">
-                  {Object.keys(AI_SERVICES).map((name) => (
-                    <button className={`provider ${service === name ? 'chosen' : ''}`} key={name} onClick={() => setService(name)} aria-pressed={service === name}>
-                      <span className="provider-mark">{name === 'Gemini' ? 'G' : 'C'}</span>
-                      <span>{name}</span>
-                      <span className="provider-radio" />
-                    </button>
-                  ))}
-                </div>
-                <div className="prompt-label-row">
-                  <label htmlFor="prompt" className="input-label">질문</label>
-                  <button className="small-button" onClick={copyPrompt}>질문 복사</button>
-                </div>
-                <textarea id="prompt" className="text-area prompt-area" value={prompt} readOnly rows={5} />
-                <p className="inline-status" role="status">{copyMessage}</p>
-                <div className="handoff-row">
-                  <a className="text-link" href={AI_SERVICES[service]} target="_blank" rel="noreferrer">{service} 새 탭에서 열기 ↗</a>
-                  <span className="microcopy">답변을 아래 칸에 붙여 넣으세요.</span>
-                </div>
-                <label htmlFor="ai-response" className="input-label response-label">받은 답변</label>
-                <textarea id="ai-response" className="text-area" value={response} onChange={(event) => setResponse(event.target.value)} placeholder={'1. 첫 번째 할 일을 해요.\n2. 결과를 확인해요.'} rows={4} />
-                <div className="card-actions">
-                  <span className="microcopy">붙여 넣은 답변은 서버로 전송되지 않습니다.</span>
-                  <button className="blue-button" onClick={startGuide} disabled={!response.trim()}>가이드 보기 →</button>
-                </div>
-              </section>
-            )}
-            {stage === 'guide' && (
-              <section className="demo-card">
-                <button className="back-link" onClick={() => setStage('connect')}>← 계획으로</button>
-                <p className="kicker">지금은 한 단계만 보면 돼요</p>
-                <h1>작게 나눠서<br />하나씩 해봐요.</h1>
-                <div className="goal-strip"><span>목표</span>{goal}</div>
-                <div className="guide-progress">
-                  <span>단계 {activeStep + 1} / {steps.length}</span>
-                  <span>{Math.round(((activeStep + 1) / steps.length) * 100)}%</span>
-                </div>
-                <div className="progress-line"><span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} /></div>
-                <article className="current-step">
-                  <span className="step-index">STEP {String(activeStep + 1).padStart(2, '0')}</span>
-                  <h2>{steps[activeStep]}</h2>
-                  <p>끝났다면 다음 단계로 넘어가세요. 아직이면 이 화면에 머물러도 괜찮아요.</p>
-                </article>
-                <ol className="demo-step-list">
-                  {steps.map((step, index) => (
-                    <li key={`${step}-${index}`} className={index === activeStep ? 'selected-step' : index < activeStep ? 'done-step' : ''}>
-                      <button onClick={() => setActiveStep(index)}><span>{index < activeStep ? '✓' : String(index + 1).padStart(2, '0')}</span>{step}</button>
-                    </li>
-                  ))}
-                </ol>
-                <div className="guide-controls">
-                  <button className="plain-button" onClick={() => setActiveStep(Math.max(0, activeStep - 1))} disabled={activeStep === 0}>← 이전</button>
-                  {activeStep < steps.length - 1 ? (
-                    <button className="blue-button" onClick={() => setActiveStep(activeStep + 1)}>다음 단계 →</button>
-                  ) : (
-                    <button className="blue-button" onClick={() => { reset(); showHome(); }}>마치기 ✓</button>
-                  )}
-                </div>
-              </section>
-            )}
-            <p className="demo-disclaimer">웹 데모는 외부 사이트에 오버레이를 띄우지 않습니다. 그 기능은 확장 프로그램에서 제공합니다.</p>
-          </div>
-        </section>
-      </main>
-    );
-  }
 
   return (
     <main className="marketing-page">
       <header className="site-header">
-        <a className="wordmark" href="#top" onClick={(event) => { event.preventDefault(); showHome(); }}>navigator<span>.</span></a>
+        <a className="wordmark" href="#top">navigator<span>.</span></a>
         <nav className="main-nav" aria-label="주 메뉴">
-          <a href="#how">작동 방식</a>
-          <a href="#extension">확장 프로그램</a>
+          <a href="#flow">작동 원리</a>
+          <a href="#how">사용 방법</a>
+          <a href="#features">주요 기능</a>
           <a href="#privacy">개인정보</a>
         </nav>
-        <button className="header-cta" onClick={showDemo}>가이드 체험 <span aria-hidden="true">↗</span></button>
+        <a className="header-cta" href="#install">확장 프로그램 설치 <span aria-hidden="true">↗</span></a>
       </header>
 
       <section className="hero-section" id="top">
         <div className="hero-copy">
-          <p className="kicker"><span className="kicker-line" /> 화면을 보며 따라가는 작업 안내</p>
-          <h1>막히는 순간,<br />다음 한 걸음을<br /><span>함께 찾습니다.</span></h1>
-          <p className="hero-description">복잡한 웹 작업을 작은 단계로 나눠 보세요. 내가 쓰는 AI 앱과 브라우저 확장 프로그램이 옆에서 차근차근 안내합니다.</p>
+          <p className="kicker"><span className="kicker-line" /> Chrome 확장 프로그램</p>
+          <h1>복잡한 작업도,<br />다음 한 걸음을<br /><span>화면 위에서.</span></h1>
+          <p className="hero-description">
+            기존에 이용하는 AI 앱에 직접 질문하고, 붙여 넣은 답변을 한 단계씩 따라가세요.
+            확장 프로그램은 사용자가 고른 위치를 작업 중인 웹페이지 위에 표시합니다.
+          </p>
           <div className="hero-actions">
-            <button className="blue-button" onClick={showDemo}>사용해 보기 <span aria-hidden="true">→</span></button>
-            <a className="quiet-link" href="#how">어떻게 작동하나요? ↓</a>
+            <a className="blue-button" href="#install">확장 프로그램 설치 안내 <span aria-hidden="true">→</span></a>
+            <a className="quiet-link" href="#how">시뮬레이션 체험 ↓</a>
           </div>
-          <div className="plain-proof"><span className="proof-dot" /> API 키 없음 <span className="proof-separator">·</span> 화면은 승인 전 공유되지 않음</div>
+          <div className="plain-proof">
+            <span className="proof-dot" /> 자체 AI API 없음 <span className="proof-separator">·</span>
+            질문과 응답은 직접 복사
+          </div>
         </div>
-        <div className="hero-visual" aria-label="웹사이트와 사이드 패널 가이드 미리보기">
+        <div className="hero-visual" aria-label="Chrome 확장 프로그램 화면 예시">
           <div className="browser-window">
             <div className="browser-chrome">
               <div className="browser-dots"><i /><i /><i /></div>
@@ -219,88 +97,181 @@ function App() {
                 </div>
               </div>
               <div className="mock-highlight" />
-              <div className="mock-callout"><span className="callout-step">STEP 2 OF 4</span><strong>초대 버튼을 찾아보세요.</strong><p>팀원을 추가하려면 이 버튼을 누르세요.</p><button>다음 단계 <b>→</b></button></div>
+              <div className="mock-callout"><span className="callout-step">STEP 2 OF 4</span><strong>초대 버튼을 찾아보세요.</strong><p>선택한 위치를 직접 확인한 뒤 작업하세요.</p><button>다음 단계 <b>→</b></button></div>
             </div>
           </div>
-          <div className="visual-note"><span>01</span> 실제 작업 화면 위에 표시되는 안내</div>
+          <div className="visual-note"><span>화면 예시</span> 실제 확장 프로그램의 안내 형태</div>
         </div>
       </section>
 
       <div className="principle-strip">
-        <span>우리가 지키는 방식</span>
-        <p>AI는 사용자가 직접 선택합니다.</p>
-        <p>화면 캡처는 사용자가 요청할 때만 합니다.</p>
-        <p>가이드는 브라우저 안에서 작동합니다.</p>
+        <span>사용 흐름</span>
+        <p>AI 서비스는 사용자가 직접 선택</p>
+        <p>화면 캡처는 요청할 때만</p>
+        <p>실제 클릭은 사용자가 직접</p>
       </div>
+
+      <section className="flow-section" id="flow">
+        <div className="section-heading">
+          <p className="kicker">역할은 분명하게</p>
+          <h2>AI 앱과 확장 프로그램,<br />각자 맡은 일을 합니다.</h2>
+          <p>AI Navigator는 AI를 대신 실행하는 서비스가 아닙니다. 사용자가 기존 AI 앱과 작업 페이지를 오가며 직접 연결합니다.</p>
+        </div>
+        <div className="flow-roles">
+          <article className="flow-role">
+            <span className="flow-role-number">01 · 사용자</span>
+            <h3>목표와 확인은 내가</h3>
+            <ul>
+              <li>목표 입력</li>
+              <li>AI 앱에 질문·답변 직접 전달</li>
+              <li>페이지 요소 선택 및 작업 진행</li>
+            </ul>
+          </article>
+          <span className="flow-arrow" aria-hidden="true">→</span>
+          <article className="flow-role">
+            <span className="flow-role-number">02 · Gemini / ChatGPT</span>
+            <h3>사용 중인 AI 웹사이트</h3>
+            <ul>
+              <li>사용자가 로그인한 AI 서비스 이용</li>
+              <li>질문에 답해 작업 순서 제안</li>
+              <li>계정·사용량 조건은 각 서비스 기준</li>
+            </ul>
+          </article>
+          <span className="flow-arrow" aria-hidden="true">→</span>
+          <article className="flow-role">
+            <span className="flow-role-number">03 · AI Navigator</span>
+            <h3>페이지 위에 단계 안내</h3>
+            <ul>
+              <li>붙여 넣은 답변을 단계로 표시</li>
+              <li>사용자가 선택한 요소를 강조</li>
+              <li>필요하면 로컬 캡처와 수동 가리기</li>
+            </ul>
+          </article>
+        </div>
+        <p className="flow-footnote">AI 웹사이트 자동 입력, 응답 자동 수집, 자동 요소 탐색은 구현되어 있지 않습니다.</p>
+      </section>
 
       <section className="section how-section" id="how">
         <div className="section-heading">
-          <p className="kicker">직접 체험하는 사용 가이드</p>
-          <h2>복사부터 화면 안내까지,<br />실제 흐름을 체험해요.</h2>
-          <p>아래 화면은 동작을 설명하는 시뮬레이션입니다. 실제 AI 요청과 화면 조작은 사용자가 직접 합니다.</p>
+          <p className="kicker">설치 전 미리 체험</p>
+          <h2>확장 프로그램의 흐름을<br />직접 눌러 살펴보세요.</h2>
+          <p>아래 브라우저와 패널은 설명용 시뮬레이션입니다. 실제 AI 요청이나 웹페이지 조작은 일어나지 않습니다.</p>
         </div>
         <InteractiveGuide />
       </section>
 
+      <section className="features-section" id="features">
+        <div className="section-heading">
+          <p className="kicker">현재 구현된 기능</p>
+          <h2>설치하면 할 수 있는 일</h2>
+          <p>미리보기 단계에서 실제로 동작하는 것과 아직 지원하지 않는 것을 구분해 안내합니다.</p>
+        </div>
+        <div className="feature-grid">
+          <article className="feature-item">
+            <span>01</span><h3>목표로 질문 준비</h3>
+            <p>입력한 목표를 기존 AI 앱에 가져갈 프롬프트로 정리합니다. 질문 제출은 사용자가 직접 합니다.</p>
+          </article>
+          <article className="feature-item">
+            <span>02</span><h3>붙여 넣은 답변을 단계화</h3>
+            <p>AI 앱에서 복사한 답변의 줄을 단계 목록으로 보여주고 진행률을 관리합니다.</p>
+          </article>
+          <article className="feature-item">
+            <span>03</span><h3>선택한 위치 강조</h3>
+            <p>작업 페이지에서 요소를 직접 고르면 파란 점선 상자와 설명을 표시합니다.</p>
+          </article>
+          <article className="feature-item">
+            <span>04</span><h3>단계와 진행 상황 저장</h3>
+            <p>가이드의 목표와 단계 진행 정보를 Chrome 로컬 저장소에 보관합니다. 선택한 페이지 위치는 다시 지정해야 할 수 있습니다.</p>
+          </article>
+          <article className="feature-item">
+            <span>05</span><h3>요청 시 캡처·수동 가리기</h3>
+            <p>화면을 직접 캡처하고 사각형이나 붓으로 민감한 부분을 불투명하게 가린 뒤 다운로드합니다.</p>
+          </article>
+          <article className="feature-item">
+            <span>06</span><h3>화면 질문은 직접 연결</h3>
+            <p>가린 이미지를 사용자가 AI 앱에 첨부하고, 응답을 직접 복사해 현재 단계에 반영할 수 있습니다.</p>
+          </article>
+        </div>
+        <div className="not-yet-box">
+          <strong>아직 지원하지 않아요</strong>
+          <p>자동 AI 분석·응답 수집, 좌표로 요소 자동 찾기, 작업 완료 판정, 화면 변경 자동 재분석, 자동 개인정보 감지, 튜토리얼 공유는 구현되어 있지 않습니다.</p>
+        </div>
+      </section>
+
       <section className="extension-section" id="extension">
         <div className="extension-copy">
-          <p className="kicker">브라우저 확장 프로그램</p>
-          <h2>작업하는 페이지를<br />떠나지 않아도 돼요.</h2>
-          <p>사이드 패널에서 목표와 단계를 보고, 현재 페이지에서 안내할 위치를 직접 고르세요. 사이트마다 작동 여부는 다를 수 있습니다.</p>
+          <p className="kicker">실제 서비스의 중심</p>
+          <h2>작업하는 페이지 옆에서<br />가이드를 확인하세요.</h2>
+          <p>Chrome 사이드 패널에서 목표와 단계를 보고, 현재 페이지에서 안내할 위치를 직접 고릅니다. 안내는 지원되는 일반 웹페이지에서만 동작합니다.</p>
           <a className="text-link" href="#install">설치 방법 보기 ↓</a>
         </div>
-        <div className="extension-preview">
+        <div className="extension-preview" aria-label="확장 프로그램 사이드 패널 화면 예시">
           <div className="preview-page">
-            <div className="preview-page-header"><span>ACME / SETTINGS</span><b>Team members</b></div>
+            <div className="preview-page-header"><span>EXAMPLE / SETTINGS</span><b>Team members</b></div>
             <div className="preview-lines"><i /><i /><i /></div>
             <div className="preview-target">Invite a teammate</div>
             <div className="preview-lines short"><i /><i /></div>
           </div>
           <div className="preview-panel">
             <div className="panel-title"><span className="panel-mark">N</span> Navigator <span className="panel-more">···</span></div>
-            <span className="panel-progress">STEP 2 <span>/ 4</span></span>
+            <span className="panel-progress">STEP 1 <span>/ 3</span></span>
             <h3>팀원 초대 버튼을 찾아보세요.</h3>
-            <p>선택한 위치가 맞는지 확인한 뒤 직접 클릭하세요.</p>
-            <button>다음 단계 →</button>
+            <p>위치는 사용자가 직접 선택합니다.</p>
+            <button type="button" disabled>다음 단계 →</button>
             <div className="panel-rule" />
-            <span className="panel-foot">이 탭에서만 가이드 표시 중</span>
+            <span className="panel-foot">UI 미리보기</span>
           </div>
         </div>
       </section>
 
       <section className="install-section" id="install">
         <div className="install-title">
-          <p className="kicker">직접 설치해 보기</p>
-          <h2>개발 중인 확장 프로그램을<br />Chrome에서 열어 보세요.</h2>
-          <p>아직 Chrome 웹 스토어에 등록되지 않은 개발용 빌드입니다.</p>
+          <p className="kicker">Chrome 데스크톱 미리보기</p>
+          <h2>확장 프로그램을<br />직접 설치해 보세요.</h2>
+          <p>아직 Chrome 웹 스토어에 등록되지 않았습니다. 저장소 ZIP으로 개발용 버전을 설치합니다.</p>
+          <a className="blue-button install-download" href="https://github.com/Shinharpseal/product-builder-lecture/archive/refs/heads/main.zip">
+            저장소 ZIP 다운로드 ↗
+          </a>
         </div>
         <ol className="install-steps">
-          <li><span>1</span><div><strong>확장 프로그램 페이지 열기</strong><p>Chrome 주소창에 <code>chrome://extensions</code> 입력</p></div></li>
-          <li><span>2</span><div><strong>개발자 모드 켜기</strong><p>페이지 오른쪽 위의 개발자 모드를 활성화</p></div></li>
-          <li><span>3</span><div><strong>압축해제된 확장 프로그램 로드</strong><p>저장소 ZIP을 풀고 <code>extension</code> 폴더를 선택하세요. <a className="inline-download" href="https://github.com/Shinharpseal/product-builder-lecture/archive/refs/heads/main.zip">저장소 ZIP 다운로드 ↗</a></p></div></li>
+          <li><span>1</span><div><strong>ZIP을 내려받아 압축 해제</strong><p>압축을 풀고 안의 <code>extension</code> 폴더를 찾습니다.</p></div></li>
+          <li><span>2</span><div><strong>Chrome 확장 프로그램 페이지 열기</strong><p>주소창에 <code>chrome://extensions</code>를 입력하고 개발자 모드를 켭니다.</p></div></li>
+          <li><span>3</span><div><strong>압축해제된 확장 프로그램 로드</strong><p><code>extension</code> 폴더를 선택합니다. Chrome 114 이상이 필요합니다.</p></div></li>
+          <li><span>4</span><div><strong>일반 웹페이지에서 패널 열기</strong><p>사이트를 새로고침한 뒤 도구 모음의 Navigator 아이콘을 누릅니다.</p></div></li>
         </ol>
+      </section>
+
+      <section className="support-section" id="support">
+        <div className="section-heading">
+          <p className="kicker">지원 환경과 문제 해결</p>
+          <h2>작동하지 않을 때 확인할 것</h2>
+        </div>
+        <div className="support-grid">
+          <article><span>지원 환경</span><p>Chrome 114 이상 데스크톱 브라우저. Chrome 내부 페이지와 웹 스토어 등 보호된 페이지에서는 사용할 수 없습니다.</p></article>
+          <article><span>패널이나 오버레이가 안 보일 때</span><p>일반 웹페이지인지 확인하고 확장 프로그램을 다시 로드한 뒤 탭을 새로고침하세요. 사이트에 따라 선택 가능한 요소가 다를 수 있습니다.</p></article>
+          <article><span>화면이나 위치가 달라졌을 때</span><p>현재 위치를 자동으로 다시 찾지 않습니다. 사이드 패널에서 위치 지정을 다시 눌러 새 요소를 선택하세요.</p></article>
+          <article><span>설치나 기능 제안</span><p>문제를 재현하는 단계와 Chrome 버전을 함께 남겨 주세요. 계정 정보나 마스킹하지 않은 화면은 공유하지 마세요.</p><a href="https://github.com/Shinharpseal/product-builder-lecture/issues/new">GitHub 이슈 남기기 ↗</a></article>
+        </div>
       </section>
 
       <section className="privacy-section" id="privacy">
         <div>
-          <p className="kicker">처음부터 정한 원칙</p>
-          <h2>당신의 화면은<br />당신이 결정해요.</h2>
+          <p className="kicker">데이터 처리 방식</p>
+          <h2>화면 공유는<br />사용자가 결정합니다.</h2>
+          <p className="privacy-summary">이 안내는 현재 미리보기 구현의 동작을 설명합니다. 이 웹사이트는 화면을 업로드하지 않습니다.</p>
         </div>
         <div className="privacy-list">
-          <article><span>01</span><div><h3>자동 화면 감시 없음</h3><p>화면은 캡처 버튼을 눌렀을 때만 가져옵니다.</p></div></article>
-          <article><span>02</span><div><h3>외부 전송 전 확인</h3><p>가림 처리를 확인하고, 외부 AI 앱에 올릴지는 사용자가 정합니다.</p></div></article>
-          <article><span>03</span><div><h3>API 키와 AI 서버 없음</h3><p>기존 AI 웹사이트로 직접 이동합니다. 이 서비스가 AI 요청을 대신 보내지 않습니다.</p></div></article>
+          <article><span>01</span><div><h3>자동 화면 감시 없음</h3><p>확장 프로그램은 캡처 버튼을 눌렀을 때만 현재 탭을 가져옵니다.</p></div></article>
+          <article><span>02</span><div><h3>수동 마스킹</h3><p>사각형과 붓으로 불투명하게 가립니다. 자동 민감정보 탐지는 제공하지 않습니다.</p></div></article>
+          <article><span>03</span><div><h3>AI 서비스로 직접 전달</h3><p>가린 이미지를 AI 앱에 올리는 과정은 사용자가 직접 합니다. 해당 앱의 이용 조건이 적용됩니다.</p></div></article>
+          <article><span>04</span><div><h3>로컬 진행 상태</h3><p>목표와 가이드 진행 정보는 Chrome 로컬 저장소에 기록합니다. 이 앱은 AI 서버를 운영하지 않습니다.</p></div></article>
         </div>
       </section>
 
-      <section className="faq-section">
+      <section className="faq-section" id="faq">
         <div className="faq-heading"><p className="kicker">자주 묻는 질문</p><h2>시작하기 전에</h2></div>
         <div className="faq-list">
-          {[
-            ['이 서비스가 AI API를 호출하나요?', '아니요. API 키를 받거나 AI 요청을 대신 전송하지 않습니다. 사용자가 Gemini 또는 ChatGPT 웹사이트를 직접 이용합니다.'],
-            ['모든 사이트에서 작동하나요?', '아니요. Chrome이 확장 프로그램 실행을 허용하는 페이지에서만 동작하며, 사이트별 DOM과 UI에 따라 안내 방식이 달라질 수 있습니다.'],
-            ['캡처 화면은 자동으로 업로드되나요?', '아니요. 캡처와 마스킹은 브라우저 안에서 처리합니다. 외부 AI 앱으로 이미지를 가져가는 단계는 사용자가 직접 수행합니다.'],
-          ].map(([question, answer], index) => (
+          {faqItems.map(({ question, answer }, index) => (
             <article className="faq-item" key={question}>
               <button onClick={() => setOpenFaq(openFaq === index ? -1 : index)} aria-expanded={openFaq === index}>
                 {question}<span>{openFaq === index ? '−' : '+'}</span>
@@ -312,15 +283,16 @@ function App() {
       </section>
 
       <section className="final-cta">
-        <p className="kicker">작은 단계부터 시작해요</p>
-        <h2>지금 해보고 싶은 일을<br />한 문장으로 적어 보세요.</h2>
-        <button className="blue-button" onClick={showDemo}>가이드 체험하기 →</button>
+        <p className="kicker">설치 전 흐름을 확인했다면</p>
+        <h2>Chrome 확장 프로그램을<br />직접 설치해 보세요.</h2>
+        <a className="blue-button" href="#install">설치 안내로 이동 →</a>
       </section>
 
       <footer className="site-footer">
-        <a className="wordmark" href="#top" onClick={(event) => { event.preventDefault(); showHome(); }}>navigator<span>.</span></a>
+        <a className="wordmark" href="#top">navigator<span>.</span></a>
         <span>AI Navigator · 사용자 주도 브라우저 가이드</span>
-        <a href="#privacy">개인정보 원칙</a>
+        <a href="#privacy">데이터 처리 안내</a>
+        <a href="https://github.com/Shinharpseal/product-builder-lecture/issues/new">문의 및 오류 제보</a>
       </footer>
     </main>
   );

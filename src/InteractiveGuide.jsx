@@ -3,8 +3,13 @@ import './InteractiveGuide.css';
 
 const steps = [
   {
+    id: 'install',
+    title: '개발용 확장 프로그램 설치',
+    description: '아직 Chrome 웹 스토어에 없습니다. 저장소 ZIP을 풀어 Chrome 개발자 모드에서 extension 폴더를 로드합니다.',
+  },
+  {
     id: 'open',
-    title: '확장 프로그램 열기',
+    title: '사이드 패널 열기',
     description: 'Chrome 도구 모음에서 Navigator 아이콘을 눌러 사이드 패널을 엽니다.',
   },
   {
@@ -37,6 +42,11 @@ const steps = [
     title: '캡처하고 직접 가리기',
     description: '원할 때만 화면을 캡처하고, 사각형이나 붓으로 가릴 영역을 직접 지정합니다. 자동 개인정보 탐지는 하지 않습니다.',
   },
+  {
+    id: 'finish',
+    title: '결과 확인은 사용자가 직접',
+    description: '사용자가 목표 달성을 확인한 뒤 가이드를 마칩니다. 작업 완료 여부를 자동 판정하지 않습니다.',
+  },
 ];
 
 const demoSteps = [
@@ -51,8 +61,9 @@ function InteractiveGuide() {
   const [selectedTarget, setSelectedTarget] = useState('invite');
   const [maskVisible, setMaskVisible] = useState(false);
   const step = steps[activeStep];
-  const panelOpen = activeStep > 0;
-  const canShowTarget = activeStep === 4 || activeStep === 5;
+  const panelOpen = activeStep >= 2;
+  const canShowTarget = step.id === 'target' || step.id === 'next';
+  const targetStepIndex = step.id === 'next' ? 1 : 0;
 
   useEffect(() => {
     if (!isPlaying) return undefined;
@@ -91,10 +102,11 @@ function InteractiveGuide() {
       <div className={`tour-browser tour-stage-${step.id}`}>
         <div className="tour-browser-bar">
           <div className="tour-browser-dots"><i /><i /><i /></div>
-          <div className="tour-address">calendar.example.com</div>
+          <div className="tour-address">{step.id === 'install' ? 'chrome://extensions' : 'calendar.example.com'}</div>
           <button
-            className={`tour-extension-icon ${activeStep === 0 ? 'is-highlighted' : ''}`}
-            onClick={() => goToStep(1)}
+            className={`tour-extension-icon ${step.id === 'open' ? 'is-highlighted' : ''}`}
+            onClick={() => goToStep(2)}
+            disabled={step.id === 'install'}
             aria-label="시뮬레이션: Navigator 확장 프로그램 열기"
             title="Navigator 열기 시뮬레이션"
           >
@@ -103,8 +115,19 @@ function InteractiveGuide() {
         </div>
 
         <div className={`tour-browser-content ${panelOpen ? 'with-panel' : ''}`}>
-          <div className={`tour-webpage ${step.id === 'handoff' ? 'is-ai-page' : ''} ${step.id === 'capture' ? 'is-capture-page' : ''}`}>
-            {step.id === 'handoff' ? (
+          <div className={`tour-webpage ${step.id === 'install' ? 'is-install-page' : ''} ${step.id === 'handoff' ? 'is-ai-page' : ''} ${step.id === 'capture' ? 'is-capture-page' : ''} ${step.id === 'finish' ? 'is-finish-page' : ''}`}>
+            {step.id === 'install' ? (
+              <div className="tour-install-screen">
+                <span>CHROME EXTENSIONS</span>
+                <h3>개발용 확장 프로그램</h3>
+                <div className="tour-install-card">
+                  <span className="tour-panel-mark">N</span>
+                  <div><strong>AI Navigator</strong><p>개발자 모드에서 압축해제된 폴더를 로드합니다.</p></div>
+                </div>
+                <ol><li>개발자 모드 켜기</li><li>압축해제된 확장 프로그램 로드</li><li>extension 폴더 선택</li></ol>
+                <p className="tour-install-note">Chrome 웹 스토어 설치는 아직 제공하지 않습니다.</p>
+              </div>
+            ) : step.id === 'handoff' ? (
               <div className="tour-ai-tab">
                 <span className="tour-ai-mark">G</span>
                 <div>
@@ -127,6 +150,12 @@ function InteractiveGuide() {
                 >
                   {maskVisible ? '가리기 예시 해제' : '예시 영역 가리기'}
                 </button>
+              </div>
+            ) : step.id === 'finish' ? (
+              <div className="tour-finish-screen">
+                <span>가이드 진행 예시</span>
+                <h3>작업 결과는 직접 확인해요.</h3>
+                <p>AI Navigator는 목표가 달성됐는지 자동으로 판단하지 않습니다.</p>
               </div>
             ) : (
               <>
@@ -164,14 +193,14 @@ function InteractiveGuide() {
                     <>
                       <div className={`tour-highlight tour-highlight-${selectedTarget}`} />
                       <div className={`tour-callout tour-callout-${selectedTarget}`}>
-                        <span>STEP {activeStep === 4 ? '01' : '02'} / 03</span>
+                        <span>STEP {step.id === 'next' ? '02' : '01'} / 03</span>
                         <strong>
-                          {activeStep === 5
+                          {step.id === 'next'
                             ? '선택한 위치는 그대로예요.'
                             : selectedTarget === 'invite' ? '일정 만들기 버튼' : '팀 캘린더'}
                         </strong>
                         <p>
-                          {activeStep === 5
+                          {step.id === 'next'
                             ? '다른 요소는 사용자가 다시 선택해야 합니다.'
                             : '이 위치는 사용자가 직접 선택한 예시입니다.'}
                         </p>
@@ -190,13 +219,7 @@ function InteractiveGuide() {
               <small>시뮬레이션</small>
             </div>
             <div className="tour-panel-body">
-              {activeStep === 0 && (
-                <div className="tour-panel-empty">
-                  <span>Chrome 도구 모음</span>
-                  <strong>확장 프로그램 아이콘을 눌러 시작하세요.</strong>
-                </div>
-              )}
-              {activeStep === 1 && (
+              {step.id === 'goal' && (
                 <>
                   <span className="tour-panel-kicker">새 가이드</span>
                   <strong className="tour-panel-title">무엇을 해볼까요?</strong>
@@ -205,7 +228,7 @@ function InteractiveGuide() {
                   <span className="tour-panel-note">목표로 AI 앱에 가져갈 질문을 준비합니다.</span>
                 </>
               )}
-              {activeStep === 2 && (
+              {step.id === 'handoff' && (
                 <>
                   <span className="tour-panel-kicker">AI 앱에 직접 질문하기</span>
                   <strong className="tour-panel-title">질문을 가져가세요.</strong>
@@ -217,7 +240,7 @@ function InteractiveGuide() {
                   <span className="tour-panel-note">AI 사이트를 직접 열고 질문을 붙여 넣습니다.</span>
                 </>
               )}
-              {activeStep === 3 && (
+              {step.id === 'plan' && (
                 <>
                   <span className="tour-panel-kicker">붙여 넣은 답변</span>
                   <strong className="tour-panel-title">단계가 정리됐어요.</strong>
@@ -233,29 +256,36 @@ function InteractiveGuide() {
                   <span className="tour-panel-note">예시 답변의 줄을 단계로 보여주는 화면입니다.</span>
                 </>
               )}
-              {(activeStep === 4 || activeStep === 5) && (
+              {(step.id === 'target' || step.id === 'next') && (
                 <>
-                  <span className="tour-panel-kicker">진행 중 · 단계 {activeStep === 4 ? '1' : '2'} / 3</span>
-                  <strong className="tour-panel-title">{demoSteps[activeStep === 4 ? 0 : 1]}</strong>
-                  <div className="tour-step-progress"><span>{activeStep === 4 ? '위치를 직접 선택' : '다음 단계로 이동'}</span><span>{activeStep === 4 ? '33%' : '67%'}</span></div>
-                  <div className="tour-progress-line"><i style={{ width: activeStep === 4 ? '33%' : '67%' }} /></div>
+                  <span className="tour-panel-kicker">진행 중 · 단계 {targetStepIndex + 1} / 3</span>
+                  <strong className="tour-panel-title">{demoSteps[targetStepIndex]}</strong>
+                  <div className="tour-step-progress"><span>{step.id === 'target' ? '위치를 직접 선택' : '다음 단계로 이동'}</span><span>{step.id === 'target' ? '33%' : '67%'}</span></div>
+                  <div className="tour-progress-line"><i style={{ width: step.id === 'target' ? '33%' : '67%' }} /></div>
                   <span className="tour-panel-note">
-                    {activeStep === 4 ? '페이지에서 안내할 요소를 선택해 보세요.' : '다음 단계는 설명만 바뀌고, 위치는 그대로 유지됩니다.'}
+                    {step.id === 'target' ? '페이지에서 안내할 요소를 선택해 보세요.' : '다음 단계는 설명만 바뀌고, 위치는 그대로 유지됩니다.'}
                   </span>
-                  {activeStep === 5 && (
+                  {step.id === 'next' && (
                     <button className="tour-reselect" onClick={() => setSelectedTarget((target) => target === 'invite' ? 'members' : 'invite')}>
                       다른 예시 위치 다시 선택 ↗
                     </button>
                   )}
                 </>
               )}
-              {activeStep === 6 && (
+              {step.id === 'capture' && (
                 <>
                   <span className="tour-panel-kicker">사용자가 눌렀을 때만 캡처</span>
                   <strong className="tour-panel-title">공유 전 직접 가리기</strong>
                   <div className="tour-mask-tools"><span>▱ 사각형</span><span>〰 붓</span><span>↶ 취소</span></div>
                   <span className="tour-panel-note">검은색으로 불투명하게 가립니다. 자동 탐지는 하지 않습니다.</span>
                   <span className="tour-panel-note">다운로드 후 외부 AI 앱에 첨부할지는 사용자가 결정합니다.</span>
+                </>
+              )}
+              {step.id === 'finish' && (
+                <>
+                  <span className="tour-panel-kicker">가이드 마무리</span>
+                  <strong className="tour-panel-title">목표를 직접 확인하세요.</strong>
+                  <span className="tour-panel-note">작업 완료는 자동으로 확인하지 않습니다.</span>
                 </>
               )}
             </div>

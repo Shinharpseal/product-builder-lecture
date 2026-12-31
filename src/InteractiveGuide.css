@@ -128,9 +128,73 @@
   animation: tour-scene-enter 320ms ease both;
 }
 
+.tour-webpage.is-install-page,
 .tour-webpage.is-ai-page,
-.tour-webpage.is-capture-page {
+.tour-webpage.is-capture-page,
+.tour-webpage.is-finish-page {
   display: block;
+}
+
+.tour-install-screen,
+.tour-finish-screen {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px clamp(18px, 4vw, 45px);
+}
+
+.tour-install-screen > span,
+.tour-finish-screen > span {
+  color: #78838e;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.5px;
+}
+
+.tour-install-screen h3,
+.tour-finish-screen h3 {
+  margin: 9px 0 16px;
+  color: #303943;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.tour-install-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e1e6eb;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.tour-install-card strong {
+  color: #343d46;
+  font-size: 10px;
+}
+
+.tour-install-card p,
+.tour-finish-screen p {
+  margin: 6px 0 0;
+  color: #7a858f;
+  font-size: 8px;
+  line-height: 1.65;
+}
+
+.tour-install-screen ol {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 15px 0 0;
+  padding-left: 18px;
+  color: #58636e;
+  font-size: 9px;
+}
+
+.tour-install-note {
+  margin: 13px 0 0;
+  color: #8a939c;
+  font-size: 8px;
 }
 
 .tour-page-sidebar {

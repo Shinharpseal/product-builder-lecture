@@ -11,24 +11,22 @@ application-owned AI servers.
 3. Paste the response into AI Navigator to turn each non-empty line into a
    step-by-step guide.
 
-The AI response is handled in the current browser session and is not sent to an
-AI service by this app. AI service availability, account requirements, and
-usage limits are managed by the selected service.
+The response is handled by the extension in the browser's local extension
+storage and is not sent onward to an AI service by this app. AI service
+availability, account requirements, and usage limits are managed by the
+selected service.
 
-The website includes a manual handoff demo. The Chrome Manifest V3 extension
-adds a side panel, user-selected page highlights, and on-demand local screen
-capture with manual opaque rectangle and brush masking. Masking is applied
-directly to the downloaded image, rather than using blur that might leave
-details recoverable. It does not click or type into pages, read AI-site
-responses, automatically detect sensitive data, or send captures anywhere. A
-redacted image can be downloaded, then manually attached by the user to an AI
-website. Site access is limited to the active tab after the user opens the
-extension; browser-restricted pages are not supported.
-
-The homepage also contains an interactive walkthrough simulation with manual
-step controls and optional autoplay. Its browser, AI handoff, highlight, and
-capture screens are illustrative only; they do not operate Chrome or contact an
-AI service.
+The website introduces the product and explains installation and usage. Its
+interactive walkthrough is an illustrative simulation; it does not operate
+Chrome or contact an AI service. The Chrome Manifest V3 extension adds a side
+panel, user-selected page highlights, and on-demand local screen capture with
+manual opaque rectangle and brush masking. Masking is applied directly to the
+downloaded image, rather than using blur that might leave details recoverable.
+It does not click or type into pages, read AI-site responses, automatically
+detect sensitive data, or send captures anywhere. A redacted image can be
+downloaded, then manually attached by the user to an AI website. Site access is
+limited to the active tab after the user opens the extension; browser-restricted
+pages are not supported.
 
 ## Development
 
