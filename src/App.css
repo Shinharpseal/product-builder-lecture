@@ -22,6 +22,7 @@ button {
 .marketing-page {
   overflow: hidden;
   background: #fff;
+  zoom: 1.2;
 }
 
 .site-header {
