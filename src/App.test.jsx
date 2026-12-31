@@ -54,3 +54,34 @@ test('does not continue until the user pastes a response', () => {
     true,
   );
 });
+
+test('the interactive guide supports step navigation, autoplay pause, and restart', () => {
+  render(<App />);
+
+  expect(screen.getByRole('progressbar', { name: '가이드 진행률' }).getAttribute('aria-valuenow')).toBe('14');
+  fireEvent.click(screen.getByRole('button', { name: '다음 가이드 단계' }));
+  expect(screen.getByRole('heading', { name: '목표 적기' })).toBeDefined();
+
+  fireEvent.click(screen.getByRole('button', { name: '자동 재생' }));
+  expect(screen.getByRole('button', { name: '일시정지' })).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
+  expect(screen.getByRole('button', { name: '자동 재생' })).toBeDefined();
+
+  fireEvent.click(screen.getByRole('button', { name: '처음부터 보기' }));
+  expect(screen.getByRole('heading', { name: '확장 프로그램 열기' })).toBeDefined();
+});
+
+test('the next guide step keeps its selected target until the user picks another', () => {
+  render(<App />);
+  const next = screen.getByRole('button', { name: '다음 가이드 단계' });
+  for (let index = 0; index < 4; index += 1) fireEvent.click(next);
+
+  const inviteButton = screen.getByRole('button', { name: '+ 일정 만들기' });
+  expect(inviteButton.className).toContain('is-target');
+  fireEvent.click(next);
+  expect(screen.getByRole('heading', { name: '다음 단계로 이동하기' })).toBeDefined();
+  expect(inviteButton.className).toContain('is-target');
+
+  fireEvent.click(screen.getByRole('button', { name: /다른 예시 위치 다시 선택/ }));
+  expect(screen.getByRole('button', { name: '팀 캘린더' }).className).toContain('is-target');
+});

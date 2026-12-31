@@ -1,0 +1,307 @@
+import { useEffect, useState } from 'react';
+import './InteractiveGuide.css';
+
+const steps = [
+  {
+    id: 'open',
+    title: '확장 프로그램 열기',
+    description: 'Chrome 도구 모음에서 Navigator 아이콘을 눌러 사이드 패널을 엽니다.',
+  },
+  {
+    id: 'goal',
+    title: '목표 적기',
+    description: '하고 싶은 일을 적으면 AI 앱에 직접 가져갈 질문을 준비합니다.',
+  },
+  {
+    id: 'handoff',
+    title: 'AI 앱에 직접 질문하기',
+    description: '질문을 복사해 Gemini나 ChatGPT에 직접 붙여 넣고, 받은 답변을 가져옵니다.',
+  },
+  {
+    id: 'plan',
+    title: '붙여 넣은 답변을 단계로 보기',
+    description: '확장 프로그램은 답변의 줄을 단계로 정리합니다. AI 요청이나 응답 읽기는 자동으로 하지 않습니다.',
+  },
+  {
+    id: 'target',
+    title: '안내할 위치 직접 고르기',
+    description: '작업 페이지에서 요소를 직접 선택하면 그 위치에 파란 점선 상자와 설명이 표시됩니다.',
+  },
+  {
+    id: 'next',
+    title: '다음 단계로 이동하기',
+    description: '다음 단계 버튼은 설명을 바꾸지만, 하이라이트 위치는 자동으로 이동하지 않습니다. 다른 요소는 다시 직접 선택해야 합니다.',
+  },
+  {
+    id: 'capture',
+    title: '캡처하고 직접 가리기',
+    description: '원할 때만 화면을 캡처하고, 사각형이나 붓으로 가릴 영역을 직접 지정합니다. 자동 개인정보 탐지는 하지 않습니다.',
+  },
+];
+
+const demoSteps = [
+  '캘린더를 열어요.',
+  '새 일정 만들기를 눌러요.',
+  '회의 정보를 입력해요.',
+];
+
+function InteractiveGuide() {
+  const [activeStep, setActiveStep] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [selectedTarget, setSelectedTarget] = useState('invite');
+  const [maskVisible, setMaskVisible] = useState(false);
+  const step = steps[activeStep];
+  const panelOpen = activeStep > 0;
+  const canShowTarget = activeStep === 4 || activeStep === 5;
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const timer = window.setTimeout(() => {
+      if (activeStep === steps.length - 1) {
+        setIsPlaying(false);
+      } else {
+        setActiveStep((current) => current + 1);
+      }
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [activeStep, isPlaying]);
+
+  function goToStep(index) {
+    setActiveStep(Math.max(0, Math.min(steps.length - 1, index)));
+    setIsPlaying(false);
+  }
+
+  function restart() {
+    setActiveStep(0);
+    setIsPlaying(false);
+    setSelectedTarget('invite');
+    setMaskVisible(false);
+  }
+
+  return (
+    <div className="interactive-guide" aria-label="AI Navigator 사용 흐름 시뮬레이션">
+      <div className="tour-stage-heading">
+        <div>
+          <span className="tour-demo-label"><i /> 화면 미리보기</span>
+          <p>아래 화면은 실제 기능을 설명하는 시뮬레이션입니다.</p>
+        </div>
+        <span className="tour-shortcut">실제 동작은 Chrome 확장 프로그램에서 제공</span>
+      </div>
+
+      <div className={`tour-browser tour-stage-${step.id}`}>
+        <div className="tour-browser-bar">
+          <div className="tour-browser-dots"><i /><i /><i /></div>
+          <div className="tour-address">calendar.example.com</div>
+          <button
+            className={`tour-extension-icon ${activeStep === 0 ? 'is-highlighted' : ''}`}
+            onClick={() => goToStep(1)}
+            aria-label="시뮬레이션: Navigator 확장 프로그램 열기"
+            title="Navigator 열기 시뮬레이션"
+          >
+            N
+          </button>
+        </div>
+
+        <div className={`tour-browser-content ${panelOpen ? 'with-panel' : ''}`}>
+          <div className={`tour-webpage ${step.id === 'handoff' ? 'is-ai-page' : ''} ${step.id === 'capture' ? 'is-capture-page' : ''}`}>
+            {step.id === 'handoff' ? (
+              <div className="tour-ai-tab">
+                <span className="tour-ai-mark">G</span>
+                <div>
+                  <strong>Gemini / ChatGPT</strong>
+                  <p>새 탭에서 직접 열고, 복사한 질문을 붙여 넣습니다.</p>
+                  <div className="tour-ai-prompt">캘린더에 팀 회의를 예약하는 방법을 단계로 정리해 주세요.</div>
+                  <div className="tour-ai-user-note">답변 전송과 복사는 사용자가 직접 합니다.</div>
+                </div>
+              </div>
+            ) : step.id === 'capture' ? (
+              <div className="tour-screenshot">
+                <div className="tour-screenshot-top"><span>캡처 미리보기</span><span>기기 안에서 편집</span></div>
+                <div className="tour-screenshot-row"><span>이메일</span><b>alex@example.com</b></div>
+                <div className="tour-screenshot-row"><span>회의</span><b>주간 팀 미팅</b></div>
+                {maskVisible && <div className="tour-opaque-mask" aria-label="사용자가 직접 적용한 불투명 가리기" />}
+                <button
+                  className="tour-mask-toggle"
+                  aria-pressed={maskVisible}
+                  onClick={() => setMaskVisible((visible) => !visible)}
+                >
+                  {maskVisible ? '가리기 예시 해제' : '예시 영역 가리기'}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="tour-page-sidebar">
+                  <strong>Calendar</strong>
+                  <button
+                    className={selectedTarget === 'members' && canShowTarget ? 'is-target' : ''}
+                    aria-pressed={selectedTarget === 'members' && canShowTarget}
+                    onClick={() => canShowTarget && setSelectedTarget('members')}
+                  >
+                    팀 캘린더
+                  </button>
+                  <span>내 일정</span>
+                  <span>설정</span>
+                </div>
+                <div className="tour-page-main">
+                  <span className="tour-page-eyebrow">MY CALENDAR</span>
+                  <h3>이번 주 일정</h3>
+                  <p>회의를 만들고 팀원과 공유하세요.</p>
+                  <div className="tour-calendar-toolbar">
+                    <span>6월 10일 – 16일</span>
+                    <button
+                      className={selectedTarget === 'invite' && canShowTarget ? 'is-target' : ''}
+                      aria-pressed={selectedTarget === 'invite' && canShowTarget}
+                      onClick={() => canShowTarget && setSelectedTarget('invite')}
+                    >
+                      + 일정 만들기
+                    </button>
+                  </div>
+                  <div className="tour-calendar-grid">
+                    <span>09:00</span><i /><span>10:00</span><i /><span>11:00</span><i />
+                    <div className="tour-calendar-event">팀 미팅</div>
+                  </div>
+                  {canShowTarget && (
+                    <>
+                      <div className={`tour-highlight tour-highlight-${selectedTarget}`} />
+                      <div className={`tour-callout tour-callout-${selectedTarget}`}>
+                        <span>STEP {activeStep === 4 ? '01' : '02'} / 03</span>
+                        <strong>
+                          {activeStep === 5
+                            ? '선택한 위치는 그대로예요.'
+                            : selectedTarget === 'invite' ? '일정 만들기 버튼' : '팀 캘린더'}
+                        </strong>
+                        <p>
+                          {activeStep === 5
+                            ? '다른 요소는 사용자가 다시 선택해야 합니다.'
+                            : '이 위치는 사용자가 직접 선택한 예시입니다.'}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          <aside className={`tour-panel ${panelOpen ? 'is-open' : ''}`} aria-label="시뮬레이션 사이드 패널">
+            <div className="tour-panel-head">
+              <span className="tour-panel-mark">N</span>
+              <strong>navigator<span>.</span></strong>
+              <small>시뮬레이션</small>
+            </div>
+            <div className="tour-panel-body">
+              {activeStep === 0 && (
+                <div className="tour-panel-empty">
+                  <span>Chrome 도구 모음</span>
+                  <strong>확장 프로그램 아이콘을 눌러 시작하세요.</strong>
+                </div>
+              )}
+              {activeStep === 1 && (
+                <>
+                  <span className="tour-panel-kicker">새 가이드</span>
+                  <strong className="tour-panel-title">무엇을 해볼까요?</strong>
+                  <span className="tour-field-label">목표</span>
+                  <div className="tour-input"><span className="tour-typed">캘린더에 팀 회의를 예약하고 싶어</span><i /></div>
+                  <span className="tour-panel-note">목표로 AI 앱에 가져갈 질문을 준비합니다.</span>
+                </>
+              )}
+              {activeStep === 2 && (
+                <>
+                  <span className="tour-panel-kicker">AI 앱에 직접 질문하기</span>
+                  <strong className="tour-panel-title">질문을 가져가세요.</strong>
+                  <div className="tour-prompt-card">
+                    <span>복사할 질문</span>
+                    <p>캘린더에 팀 회의를 예약하는 방법을 단계별로 알려 주세요.</p>
+                    <span className="tour-copy-state">질문 복사 · 시뮬레이션</span>
+                  </div>
+                  <span className="tour-panel-note">AI 사이트를 직접 열고 질문을 붙여 넣습니다.</span>
+                </>
+              )}
+              {activeStep === 3 && (
+                <>
+                  <span className="tour-panel-kicker">붙여 넣은 답변</span>
+                  <strong className="tour-panel-title">단계가 정리됐어요.</strong>
+                  <div className="tour-step-progress"><span>단계 1 / 3</span><span>33%</span></div>
+                  <div className="tour-progress-line"><i /></div>
+                  <ol className="tour-guide-steps">
+                    {demoSteps.map((item, index) => (
+                      <li className={index === 0 ? 'is-current' : ''} key={item}>
+                        <span>{String(index + 1).padStart(2, '0')}</span>{item}
+                      </li>
+                    ))}
+                  </ol>
+                  <span className="tour-panel-note">예시 답변의 줄을 단계로 보여주는 화면입니다.</span>
+                </>
+              )}
+              {(activeStep === 4 || activeStep === 5) && (
+                <>
+                  <span className="tour-panel-kicker">진행 중 · 단계 {activeStep === 4 ? '1' : '2'} / 3</span>
+                  <strong className="tour-panel-title">{demoSteps[activeStep === 4 ? 0 : 1]}</strong>
+                  <div className="tour-step-progress"><span>{activeStep === 4 ? '위치를 직접 선택' : '다음 단계로 이동'}</span><span>{activeStep === 4 ? '33%' : '67%'}</span></div>
+                  <div className="tour-progress-line"><i style={{ width: activeStep === 4 ? '33%' : '67%' }} /></div>
+                  <span className="tour-panel-note">
+                    {activeStep === 4 ? '페이지에서 안내할 요소를 선택해 보세요.' : '다음 단계는 설명만 바뀌고, 위치는 그대로 유지됩니다.'}
+                  </span>
+                  {activeStep === 5 && (
+                    <button className="tour-reselect" onClick={() => setSelectedTarget((target) => target === 'invite' ? 'members' : 'invite')}>
+                      다른 예시 위치 다시 선택 ↗
+                    </button>
+                  )}
+                </>
+              )}
+              {activeStep === 6 && (
+                <>
+                  <span className="tour-panel-kicker">사용자가 눌렀을 때만 캡처</span>
+                  <strong className="tour-panel-title">공유 전 직접 가리기</strong>
+                  <div className="tour-mask-tools"><span>▱ 사각형</span><span>〰 붓</span><span>↶ 취소</span></div>
+                  <span className="tour-panel-note">검은색으로 불투명하게 가립니다. 자동 탐지는 하지 않습니다.</span>
+                  <span className="tour-panel-note">다운로드 후 외부 AI 앱에 첨부할지는 사용자가 결정합니다.</span>
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div className="tour-caption" aria-live="polite">
+        <div>
+          <span className="tour-caption-step">STEP {String(activeStep + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span>
+          <h3>{step.title}</h3>
+          <p>{step.description}</p>
+        </div>
+        <div className="tour-controls">
+          <div className="tour-progress-label">
+            <span>진행률</span><span>{Math.round(((activeStep + 1) / steps.length) * 100)}%</span>
+          </div>
+          <div className="tour-progress-track" role="progressbar" aria-label="가이드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(((activeStep + 1) / steps.length) * 100)}>
+            <span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} />
+          </div>
+          <div className="tour-control-buttons">
+            <button onClick={restart} aria-label="처음부터 보기">처음부터</button>
+            <button
+              onClick={() => {
+                if (!isPlaying && activeStep === steps.length - 1) {
+                  setActiveStep(0);
+                  setIsPlaying(true);
+                } else {
+                  setIsPlaying((playing) => !playing);
+                }
+              }}
+              aria-label={isPlaying ? '일시정지' : '자동 재생'}
+              aria-pressed={isPlaying}
+            >
+              {isPlaying ? 'Ⅱ 일시정지' : '▶ 재생'}
+            </button>
+            <div className="tour-control-spacer" />
+            <button onClick={() => goToStep(activeStep - 1)} disabled={activeStep === 0} aria-label="이전 가이드 단계">← 이전</button>
+            <button className="tour-next" onClick={() => goToStep(activeStep + 1)} disabled={activeStep === steps.length - 1} aria-label="다음 가이드 단계">
+              다음 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default InteractiveGuide;

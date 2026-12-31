@@ -25,6 +25,11 @@ redacted image can be downloaded, then manually attached by the user to an AI
 website. Site access is limited to the active tab after the user opens the
 extension; browser-restricted pages are not supported.
 
+The homepage also contains an interactive walkthrough simulation with manual
+step controls and optional autoplay. Its browser, AI handoff, highlight, and
+capture screens are illustrative only; they do not operate Chrome or contact an
+AI service.
+
 ## Development
 
 ```sh

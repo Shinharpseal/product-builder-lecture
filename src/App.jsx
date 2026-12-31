@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './App.css';
 import { AI_SERVICES, makePrompt, parseSteps } from './guide';
+import InteractiveGuide from './InteractiveGuide';
 
 function App() {
   const [view, setView] = useState('home');
@@ -234,30 +235,11 @@ function App() {
 
       <section className="section how-section" id="how">
         <div className="section-heading">
-          <p className="kicker">간단한 세 단계</p>
-          <h2>새로운 도구를 배울 때,<br />옆에서 짚어 드려요.</h2>
-          <p>자동으로 대신 클릭하지 않습니다. 이해하고 직접 해볼 수 있도록 다음 행동만 보여 드립니다.</p>
+          <p className="kicker">직접 체험하는 사용 가이드</p>
+          <h2>복사부터 화면 안내까지,<br />실제 흐름을 체험해요.</h2>
+          <p>아래 화면은 동작을 설명하는 시뮬레이션입니다. 실제 AI 요청과 화면 조작은 사용자가 직접 합니다.</p>
         </div>
-        <div className="how-grid">
-          <article className="how-card">
-            <span className="card-number">01</span>
-            <h3>하고 싶은 일을 적어요</h3>
-            <p>결과를 말해 주세요. “프로필을 바꾸고 싶어”처럼 평소 말투 그대로면 충분해요.</p>
-            <div className="example-note">예: 예약 페이지를 만들고 싶어요</div>
-          </article>
-          <article className="how-card">
-            <span className="card-number">02</span>
-            <h3>내 AI 앱에서 계획을 받아요</h3>
-            <p>Gemini나 ChatGPT를 직접 열어 질문을 붙여 넣고, 답변을 Navigator로 가져옵니다.</p>
-            <div className="example-note">복사 → 직접 붙여넣기 → 다시 복사</div>
-          </article>
-          <article className="how-card">
-            <span className="card-number">03</span>
-            <h3>화면에서 한 단계씩 진행해요</h3>
-            <p>확장 프로그램이 현재 페이지에서 선택한 요소를 표시해 줍니다. 다음 단계는 내가 눌러요.</p>
-            <div className="example-note">사용자 주도 · 언제든 멈출 수 있어요</div>
-          </article>
-        </div>
+        <InteractiveGuide />
       </section>
 
       <section className="extension-section" id="extension">
