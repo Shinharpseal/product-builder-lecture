@@ -54,9 +54,10 @@ requires loading the unpacked folder.
 ## Cloudflare deployment
 
 The Vite production output is `dist/`. For a Cloudflare Workers static-assets
-deployment, use the repository root as the project root, `npm run build` as the
-build command, and `npx wrangler deploy` as the deploy command. The
-`wrangler.jsonc` config points Wrangler to `dist/`.
+deployment, use the repository root as the project root and
+`npx wrangler deploy` as the deploy command. The `wrangler.jsonc` config runs
+`npm run build` before deployment and points Wrangler to `dist/`. If a build
+command is also configured in Cloudflare, it may run the build twice.
 
 For Cloudflare Pages instead, set the build command to `npm run build` and the
 build output directory to `dist`. Do not use the Workers `wrangler deploy`
