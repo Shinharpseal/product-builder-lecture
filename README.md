@@ -33,3 +33,15 @@ Run tests and create a production build with:
 npm test -- --run
 npm run build
 ```
+
+## Cloudflare deployment
+
+The Vite production output is `dist/`. For a Cloudflare Workers static-assets
+deployment, use the repository root as the project root, `npm run build` as the
+build command, and `npx wrangler deploy` as the deploy command. The
+`wrangler.jsonc` config points Wrangler to `dist/`.
+
+For Cloudflare Pages instead, set the build command to `npm run build` and the
+build output directory to `dist`. Do not use the Workers `wrangler deploy`
+command for a Pages project; Pages deployments need the Pages output directory
+or `wrangler pages deploy dist`.
