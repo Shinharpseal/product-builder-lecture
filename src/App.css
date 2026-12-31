@@ -453,6 +453,12 @@ button {
   padding: 112px clamp(28px, 7.5vw, 116px);
 }
 
+.how-section {
+  max-width: 1540px;
+  padding-right: clamp(24px, 5vw, 76px);
+  padding-left: clamp(24px, 5vw, 76px);
+}
+
 .section-heading {
   max-width: 590px;
   margin-bottom: 48px;

@@ -46,3 +46,49 @@ test('moving to the next step keeps the selected target until the user picks ano
   fireEvent.click(screen.getByRole('button', { name: /다른 예시 위치 다시 선택/ }));
   expect(screen.getByRole('button', { name: '팀 캘린더' }).className).toContain('is-target');
 });
+
+test('positions the simulated guide box and callout against the selected page element', () => {
+  render(<App />);
+  const next = screen.getByRole('button', { name: '다음 가이드 단계' });
+  for (let index = 0; index < 5; index += 1) fireEvent.click(next);
+
+  const page = document.querySelector('.tour-webpage');
+  const target = screen.getByRole('button', { name: '+ 일정 만들기' });
+  const highlight = document.querySelector('.tour-highlight');
+  const callout = document.querySelector('.tour-callout');
+  const main = document.querySelector('.tour-page-main');
+  Object.defineProperties(page, {
+    clientWidth: { configurable: true, value: 600 },
+    clientHeight: { configurable: true, value: 460 },
+  });
+  Object.defineProperties(main, {
+    offsetLeft: { configurable: true, value: 40 },
+    offsetTop: { configurable: true, value: 60 },
+    offsetParent: { configurable: true, get: () => page },
+  });
+  Object.defineProperties(target, {
+    offsetLeft: { configurable: true, value: 260 },
+    offsetTop: { configurable: true, value: 120 },
+    offsetWidth: { configurable: true, value: 130 },
+    offsetHeight: { configurable: true, value: 40 },
+    offsetParent: { configurable: true, get: () => main },
+  });
+  Object.defineProperties(callout, {
+    offsetWidth: { configurable: true, value: 200 },
+    offsetHeight: { configurable: true, value: 80 },
+  });
+
+  fireEvent.resize(window);
+
+  expect(highlight.style.left).toBe('296px');
+  expect(highlight.style.top).toBe('176px');
+  expect(highlight.style.width).toBe('138px');
+  expect(highlight.style.height).toBe('48px');
+  expect(callout.style.left).toBe('300px');
+  expect(callout.style.top).toBe('232px');
+
+  Object.defineProperty(page, 'clientHeight', { configurable: true, value: 260 });
+  fireEvent.resize(window);
+  expect(callout.style.top).toBe('88px');
+  expect(callout.className).toContain('is-above');
+});

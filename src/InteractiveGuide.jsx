@@ -1,5 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './InteractiveGuide.css';
+
+function getOffsetRect(element, ancestor) {
+  let left = 0;
+  let top = 0;
+  let current = element;
+
+  while (current && current !== ancestor) {
+    left += current.offsetLeft;
+    top += current.offsetTop;
+    current = current.offsetParent;
+  }
+
+  if (current !== ancestor) return null;
+
+  return {
+    left,
+    top,
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+  };
+}
 
 const steps = [
   {
@@ -60,10 +81,68 @@ function InteractiveGuide() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState('invite');
   const [maskVisible, setMaskVisible] = useState(false);
+  const [highlightLayout, setHighlightLayout] = useState(null);
+  const pageRef = useRef(null);
+  const inviteRef = useRef(null);
+  const membersRef = useRef(null);
+  const calloutRef = useRef(null);
   const step = steps[activeStep];
   const panelOpen = activeStep >= 2;
   const canShowTarget = step.id === 'target' || step.id === 'next';
   const targetStepIndex = step.id === 'next' ? 1 : 0;
+
+  useLayoutEffect(() => {
+    if (!canShowTarget) {
+      setHighlightLayout(null);
+      return undefined;
+    }
+
+    const page = pageRef.current;
+    const target = selectedTarget === 'invite' ? inviteRef.current : membersRef.current;
+    const callout = calloutRef.current;
+    if (!page || !target || !callout) return undefined;
+
+    const measure = () => {
+      const rect = getOffsetRect(target, page);
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+      const pageWidth = page.clientWidth;
+      const pageHeight = page.clientHeight;
+      const cardWidth = callout.offsetWidth;
+      const cardHeight = callout.offsetHeight;
+      const left = Math.max(12, Math.min(rect.left, pageWidth - cardWidth - 12));
+      const below = rect.top + rect.height + 12;
+      const maxTop = Math.max(12, pageHeight - cardHeight - 12);
+      const hasRoomBelow = below + cardHeight <= pageHeight - 12;
+      const top = Math.min(hasRoomBelow ? below : Math.max(12, rect.top - cardHeight - 12), maxTop);
+
+      setHighlightLayout({
+        box: {
+          left: Math.max(0, rect.left - 4),
+          top: Math.max(0, rect.top - 4),
+          width: rect.width + 8,
+          height: rect.height + 8,
+        },
+        card: {
+          left,
+          top,
+          above: !hasRoomBelow,
+          arrowLeft: Math.max(14, Math.min(cardWidth - 24, rect.left + rect.width / 2 - left - 5)),
+        },
+      });
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(page);
+    observer?.observe(target);
+    observer?.observe(callout);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [activeStep, canShowTarget, selectedTarget]);
 
   useEffect(() => {
     if (!isPlaying) return undefined;
@@ -115,7 +194,7 @@ function InteractiveGuide() {
         </div>
 
         <div className={`tour-browser-content ${panelOpen ? 'with-panel' : ''}`}>
-          <div className={`tour-webpage ${step.id === 'install' ? 'is-install-page' : ''} ${step.id === 'handoff' ? 'is-ai-page' : ''} ${step.id === 'capture' ? 'is-capture-page' : ''} ${step.id === 'finish' ? 'is-finish-page' : ''}`}>
+          <div ref={pageRef} className={`tour-webpage ${step.id === 'install' ? 'is-install-page' : ''} ${step.id === 'handoff' ? 'is-ai-page' : ''} ${step.id === 'capture' ? 'is-capture-page' : ''} ${step.id === 'finish' ? 'is-finish-page' : ''}`}>
             {step.id === 'install' ? (
               <div className="tour-install-screen">
                 <span>CHROME EXTENSIONS</span>
@@ -140,9 +219,11 @@ function InteractiveGuide() {
             ) : step.id === 'capture' ? (
               <div className="tour-screenshot">
                 <div className="tour-screenshot-top"><span>캡처 미리보기</span><span>기기 안에서 편집</span></div>
-                <div className="tour-screenshot-row"><span>이메일</span><b>alex@example.com</b></div>
+                <div className="tour-screenshot-row">
+                  <span>이메일</span><b>alex@example.com</b>
+                  {maskVisible && <div className="tour-opaque-mask" aria-label="사용자가 직접 적용한 불투명 가리기" />}
+                </div>
                 <div className="tour-screenshot-row"><span>회의</span><b>주간 팀 미팅</b></div>
-                {maskVisible && <div className="tour-opaque-mask" aria-label="사용자가 직접 적용한 불투명 가리기" />}
                 <button
                   className="tour-mask-toggle"
                   aria-pressed={maskVisible}
@@ -162,6 +243,7 @@ function InteractiveGuide() {
                 <div className="tour-page-sidebar">
                   <strong>Calendar</strong>
                   <button
+                    ref={membersRef}
                     className={selectedTarget === 'members' && canShowTarget ? 'is-target' : ''}
                     aria-pressed={selectedTarget === 'members' && canShowTarget}
                     onClick={() => canShowTarget && setSelectedTarget('members')}
@@ -178,6 +260,7 @@ function InteractiveGuide() {
                   <div className="tour-calendar-toolbar">
                     <span>6월 10일 – 16일</span>
                     <button
+                      ref={inviteRef}
                       className={selectedTarget === 'invite' && canShowTarget ? 'is-target' : ''}
                       aria-pressed={selectedTarget === 'invite' && canShowTarget}
                       onClick={() => canShowTarget && setSelectedTarget('invite')}
@@ -191,8 +274,32 @@ function InteractiveGuide() {
                   </div>
                   {canShowTarget && (
                     <>
-                      <div className={`tour-highlight tour-highlight-${selectedTarget}`} />
-                      <div className={`tour-callout tour-callout-${selectedTarget}`}>
+                      <div
+                        className="tour-highlight"
+                        aria-hidden="true"
+                        style={{
+                          visibility: highlightLayout ? 'visible' : 'hidden',
+                          ...(highlightLayout ? {
+                            left: `${highlightLayout.box.left}px`,
+                            top: `${highlightLayout.box.top}px`,
+                            width: `${highlightLayout.box.width}px`,
+                            height: `${highlightLayout.box.height}px`,
+                          } : {}),
+                        }}
+                      />
+                      <div
+                        ref={calloutRef}
+                        className={`tour-callout ${highlightLayout?.card.above ? 'is-above' : ''}`}
+                        aria-hidden={!highlightLayout}
+                        style={{
+                          visibility: highlightLayout ? 'visible' : 'hidden',
+                          ...(highlightLayout ? {
+                            left: `${highlightLayout.card.left}px`,
+                            top: `${highlightLayout.card.top}px`,
+                            '--tour-arrow-left': `${highlightLayout.card.arrowLeft}px`,
+                          } : {}),
+                        }}
+                      >
                         <span>STEP {step.id === 'next' ? '02' : '01'} / 03</span>
                         <strong>
                           {step.id === 'next'
